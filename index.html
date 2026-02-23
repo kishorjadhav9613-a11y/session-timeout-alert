@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session Timeout Alert</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background: #f2f4f8;
+    }
+
+    .container {
+        text-align: center;
+    }
+
+    h1 { margin-bottom: 10px; }
+
+    /* Modal Overlay */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+
+    .modal {
+        background: #fff;
+        padding: 25px;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 400px;
+        text-align: center;
+        animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .modal h2 {
+        margin-top: 0;
+        color: #d9534f;
+    }
+
+    .modal button {
+        margin: 10px 5px;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .stay-btn { background: #28a745; color: #fff; }
+    .logout-btn { background: #dc3545; color: #fff; }
+
+    .stay-btn:hover { background: #218838; }
+    .logout-btn:hover { background: #c82333; }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.9); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    @media(max-width:600px){
+        .modal { width: 95%; }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Session Timeout Alert Demo</h1>
+    <p>Stay active to prevent session timeout.</p>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="sessionModal">
+    <div class="modal">
+        <h2>Session Expiring Soon!</h2>
+        <p>Session expiring soon due to inactivity!</p>
+        <p id="countdown"></p>
+        <button class="stay-btn" id="stayBtn">Stay Logged In</button>
+        <button class="logout-btn" id="logoutBtn">Logout Now</button>
+    </div>
+</div>
+
+<script>
+(function(){
+
+    const IDLE_LIMIT = 60000;      // 1 min idle
+    const WARNING_DURATION = 10000; // 10 sec countdown
+
+    let idleTimeout = null;
+    let warningTimeout = null;
+    let countdownInterval = null;
+    let warningActive = false;
+
+    const modal = document.getElementById("sessionModal");
+    const countdownText = document.getElementById("countdown");
+    const stayBtn = document.getElementById("stayBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    function clearAllTimers(){
+        if(idleTimeout) clearTimeout(idleTimeout);
+        if(warningTimeout) clearTimeout(warningTimeout);
+        if(countdownInterval) clearInterval(countdownInterval);
+        idleTimeout = null;
+        warningTimeout = null;
+        countdownInterval = null;
+    }
+
+    function startIdleTimer(){
+        clearTimeout(idleTimeout);
+        idleTimeout = setTimeout(showWarning, IDLE_LIMIT);
+    }
+
+    function resetTimer(){
+        if(warningActive) return;
+        startIdleTimer();
+    }
+
+    function showWarning(){
+        if(!modal){
+            alert("Session expiring due to inactivity!");
+            return;
+        }
+
+        if(warningActive) return;
+        warningActive = true;
+        modal.style.display = "flex";
+
+        let secondsLeft = WARNING_DURATION / 1000;
+        countdownText.textContent = "Session expires in " + secondsLeft + " seconds";
+
+        countdownInterval = setInterval(()=>{
+            secondsLeft--;
+            countdownText.textContent = "Session expires in " + secondsLeft + " seconds";
+            if(secondsLeft <= 0){
+                clearInterval(countdownInterval);
+            }
+        },1000);
+
+        warningTimeout = setTimeout(expireSession, WARNING_DURATION);
+    }
+
+    function expireSession(){
+        clearAllTimers();
+        warningActive = false;
+        if(modal) modal.style.display = "none";
+        alert("Session expired! Please login again.");
+        window.location.href = "#login";
+    }
+
+    function stayLoggedIn(){
+        clearAllTimers();
+        warningActive = false;
+        modal.style.display = "none";
+        startIdleTimer();
+    }
+
+    function logoutNow(){
+        expireSession();
+    }
+
+    /* Event Binding (Safe & Clean) */
+    const events = ["mousemove","keydown","click","touchstart"];
+    events.forEach(event=>{
+        document.addEventListener(event, resetTimer, {passive:true});
+    });
+
+    if(stayBtn) stayBtn.addEventListener("click", stayLoggedIn);
+    if(logoutBtn) logoutBtn.addEventListener("click", logoutNow);
+
+    /* Visibility Handling */
+    document.addEventListener("visibilitychange", ()=>{
+        if(document.hidden){
+            // timer continues
+        } else {
+            resetTimer();
+        }
+    });
+
+    /* Initialize */
+    window.addEventListener("load", startIdleTimer);
+
+})();
+</script>
+
+</body>
+</html>
